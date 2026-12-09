@@ -1,0 +1,21 @@
+# Supabase local (supabase start). O projeto de produção se configura no painel:
+# repita lá o que está aqui, principalmente o cadastro fechado.
+project_id = "north-base"
+
+[api]
+port = 54321
+schemas = ["public"]
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173"]
+# Fechado por padrão: conta só por convite. Achado da varredura do Megalink OS (09/12):
+# cadastro aberto + policy "authenticated vê tudo" = qualquer pessoa lê o banco.
+enable_signup = false
+
+[auth.email]
+enable_signup = false
