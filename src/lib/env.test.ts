@@ -4,7 +4,7 @@ import { lerEnv } from "./env.ts";
 
 describe("lerEnv", () => {
   it("aceita as variáveis do .env.example preenchidas", () => {
-    const env = lerEnv({ VITE_SUPABASE_URL: "https://abc.supabase.co", VITE_SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiJ9.anon.assinatura" });
+    const env = lerEnv({ VITE_SUPABASE_URL: "https://abc.supabase.co", VITE_SUPABASE_ANON_KEY: "chave-anon-de-teste-nao-e-real" });
     expect(env.VITE_NOME_DA_PLATAFORMA).toBe("North");
   });
 
