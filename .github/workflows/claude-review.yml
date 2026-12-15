@@ -51,6 +51,17 @@ jobs:
           # Código do PR só com leitura: sem gravar o token no .git (sem push).
           persist-credentials: false
 
+      # Sem node_modules o revisor não roda tsc, testes nem lint (Vision #1 e #2: só
+      # repetiu o verde da fábrica). --ignore-scripts: o código do PR não executa nada
+      # na instalação, porque o passo seguinte recebe o token da Claude.
+      - name: Configurar o Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Instalar dependências
+        run: bun install --frozen-lockfile --ignore-scripts
+
       - name: Revisar com Claude
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
