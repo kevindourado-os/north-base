@@ -21,19 +21,28 @@ permissions:
   issues: write
   id-token: write
 
-concurrency:
-  group: claude-review-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
-  cancel-in-progress: true
-
 jobs:
   claude-review:
     name: Revisar PR
+    # Comentário e review só disparam quando uma PESSOA escreve @claude. O revisor
+    # cita "@claude" nos próprios achados; sem o filtro de robô, cada revisão dele
+    # dispara outra. PR aberto por robô (Dependabot, fábrica) continua revisado pelo
+    # primeiro ramo.
     if: |
       (github.event_name == 'pull_request' && github.event.pull_request.draft == false) ||
-      (github.event_name == 'issue_comment' && github.event.issue.pull_request && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude'))
+      (github.event.sender.type != 'Bot' && (
+        (github.event_name == 'issue_comment' && github.event.issue.pull_request && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude'))
+      ))
     runs-on: ubuntu-latest
+    # Concorrência no job, não no workflow (mesma correção do ARM e do Megalink, 07/12).
+    # No workflow, o comentário que a própria revisão posta (issue_comment do claude[bot])
+    # entrava no mesmo grupo e cancelava a revisão no meio, mesmo sendo pulado depois.
+    # No job só conta quem passou do `if`, e só um push novo cancela a revisão anterior.
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && format('claude-review-pr-{0}', github.event.pull_request.number) || format('claude-review-run-{0}', github.run_id) }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - name: Baixar o repositório
         uses: actions/checkout@v7.0.1
@@ -46,6 +55,8 @@ jobs:
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # PR aberto por robô precisa estar na lista; sem isso a Action aborta.
+          allowed_bots: "cursor[bot],dependabot[bot],claude[bot]"
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: |
             Você é o subagente revisor desta plataforma.
